@@ -1,0 +1,86 @@
+try:
+    import pytest
+except ImportError:
+    print("Error: pytest is not installed. Please install it using: pip install pytest")
+    print("Then run the tests using: pytest tests.py")
+    import sys
+    sys.exit(1)
+
+from kmeans import (
+    point_avg,
+    distance, 
+    generate_k,
+    assign_points,
+    update_centers
+    )
+
+
+@pytest.fixture
+def two_dimensional_points():
+    return ((0, 10), (5, 15))
+
+
+@pytest.fixture
+def three_dimensional_points():
+    return ((1, 2, 6), (2, 3, 8), (4, 5, 3), (6, 7, 0))
+
+
+@pytest.fixture
+def data_set():
+    return ((0, 1), (1, 2), (1, 3), (10, 9), (11, 8), (9, 7))
+
+
+@pytest.fixture
+def assignments():
+    return [0, 0, 0, 1, 1, 1]
+
+
+@pytest.fixture
+def centers():
+    return [[.67, 2.0], [10.0, 8.0]]
+
+
+class TestKMeans(object):
+
+    def test_point_avg(self, two_dimensional_points, three_dimensional_points):
+        assert point_avg(two_dimensional_points) == [2.5, 12.5]
+        assert point_avg(three_dimensional_points) == [3.25, 4.25, 4.25]
+
+    def test_distance(self, two_dimensional_points, three_dimensional_points):
+        assert distance(*two_dimensional_points) > 7.06
+        assert distance(*two_dimensional_points) < 7.08
+
+    def test_generate_k_two_dimensions(self, two_dimensional_points):
+        for i in range(1000):
+            centers = generate_k(two_dimensional_points, 10)
+            for point in centers:
+                assert 0 < point[0] < 10
+                assert 5 < point[1] < 15
+
+    def test_generate_k_three_dimensions(self, three_dimensional_points):
+        for i in range(1000):
+            centers = generate_k(three_dimensional_points, 10)
+            for point in centers:
+                assert 1 < point[0] < 6
+                assert 2 < point[1] < 7
+                assert 0 < point[2] < 8
+
+    def test_update_centers(self, data_set, assignments):
+        centers = update_centers(data_set, assignments)
+        assert len(centers) == 2
+
+        rounded_centers = []
+        for point in centers:
+            rounded_centers.append([float('%.2f' % point[0]), float('%.2f' % point[1])])
+        for point in [[.67, 2.0], [10.0, 8.0]]:
+            assert point in rounded_centers
+
+    def test_assign_points(self, data_set, centers, assignments):
+        assert assign_points(data_set, centers) == assignments
+
+
+if __name__ == "__main__":
+    print("This file contains pytest tests. Please run it using:")
+    print("  pytest tests.py")
+    print("or")
+    print("  python -m pytest tests.py")
